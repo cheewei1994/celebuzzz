@@ -1,3 +1,4 @@
+import React from "react";
 import { categories } from "@/lib/categories";
 import Link from "next/link";
 import ArticleSlider from "./ArticleSlider";
@@ -6,6 +7,7 @@ import AdSlot from "@/app/components/AdSlot";
 import { SmartAdEngine } from "@/lib/ads/SmartAdEngine";
 import { ImageIcon, House, CalendarDays } from "lucide-react";
 import ViewTracker from "./ViewTracker";
+import AdsKeeperWidget from "@/app/components/AdsKeeperWidget";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -176,8 +178,8 @@ export default async function ArticlePage({
 
           <div className="space-y-4 md:space-y-0">
             {relatedArticles?.map((item, index) => (
+              <React.Fragment key={item.id}>
               <a
-                key={item.id}
                 href={`/article/${item.id}`}
                 className={`
     ${index >= 6 ? "hidden md:grid" : ""}
@@ -250,6 +252,13 @@ export default async function ArticlePage({
                   </div>
                 </div>
               </a>
+
+              {index === 1 && (
+                <div className="hidden md:block my-8">
+                  <AdsKeeperWidget />
+                </div>
+              )}
+              </React.Fragment>
             ))}
           </div>
         </div>
