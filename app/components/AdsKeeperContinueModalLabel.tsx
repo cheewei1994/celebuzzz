@@ -19,8 +19,9 @@ const SHADOW_CSS = `
     left: 16px;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 700;
+    letter-spacing: 0.5px;
     color: #111827;
     line-height: 1;
     pointer-events: none;
