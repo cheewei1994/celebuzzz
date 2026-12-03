@@ -21,14 +21,6 @@ export default function AdsKeeperMobileBanner() {
             width: "100%",
           }}
         />
-        <Script id="adskeeper-init-2144844-1" strategy="afterInteractive">
-          {`
-            (function(w,q){
-              w[q]=w[q]||[];
-              w[q].push(["_mgc.load"]);
-            })(window,"_mgq");
-          `}
-        </Script>
       </div>
 
       {/* 2144999 - 2x2 */}
@@ -40,17 +32,9 @@ export default function AdsKeeperMobileBanner() {
             width: "100%",
           }}
         />
-        <Script id="adskeeper-init-2144999" strategy="afterInteractive">
-          {`
-            (function(w,q){
-              w[q]=w[q]||[];
-              w[q].push(["_mgc.load"]);
-            })(window,"_mgq");
-          `}
-        </Script>
       </div>
 
-      {/* 2145171 - 300x250 #2 */}
+      {/* 2145171 - 300x250 #2 (2x2 下方) */}
       <div className="w-full">
         <div
           data-type="_mgwidget"
@@ -59,20 +43,16 @@ export default function AdsKeeperMobileBanner() {
             width: "100%",
           }}
         />
-        <Script id="adskeeper-init-2145171" strategy="afterInteractive">
-          {`
-            (function(w,q){
-              w[q]=w[q]||[];
-              w[q].push(["_mgc.load"]);
-            })(window,"_mgq");
-          `}
-        </Script>
       </div>
 
       {/* AdsKeeper Loader - only once */}
       <Script
         src="https://jsc.adskeeper.com/site/1117875.js"
         strategy="afterInteractive"
+        onLoad={() => {
+          window._mgq = window._mgq || [];
+          window._mgq.push(["_mgload"]);
+        }}
       />
 
     </div>
