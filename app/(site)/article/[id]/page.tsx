@@ -8,6 +8,7 @@ import { SmartAdEngine } from "@/lib/ads/SmartAdEngine";
 import { ImageIcon, House, CalendarDays } from "lucide-react";
 import ViewTracker from "./ViewTracker";
 import AdsKeeperWidget from "@/app/components/AdsKeeperWidget";
+import AdsKeeperMobileBanner from "@/app/components/AdsKeeperMobileBanner";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -258,6 +259,8 @@ export default async function ArticlePage({
                   <AdsKeeperWidget />
                 </div>
               )}
+
+              {index === 1 && <AdsKeeperMobileBanner />}
               </React.Fragment>
             ))}
           </div>
