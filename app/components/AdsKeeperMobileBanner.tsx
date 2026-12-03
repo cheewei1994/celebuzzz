@@ -10,22 +10,23 @@ declare global {
 
 export default function AdsKeeperMobileBanner() {
   return (
-    <div className="md:hidden my-8">
+    <div className="md:hidden my-8 w-full">
 
       {/* 300x250 Banner - Widget 2144844 */}
-      <div className="flex justify-center mb-8">
+      <div className="w-full mb-8">
         <div
           data-type="_mgwidget"
           data-widget-id="2144844"
-          style={{ width: "300px", minHeight: "250px" }}
+          style={{ width: "100%", minHeight: "250px" }}
         />
       </div>
 
       {/* 2 columns x 2 rows - Widget 2144999 */}
-      <div className="flex justify-center">
+      <div className="w-full">
         <div
           data-type="_mgwidget"
           data-widget-id="2144999"
+          style={{ width: "100%" }}
         />
       </div>
 
