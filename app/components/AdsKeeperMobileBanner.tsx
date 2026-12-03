@@ -11,37 +11,21 @@ declare global {
 export default function AdsKeeperMobileBanner() {
   return (
     <div className="md:hidden my-8 w-full">
-
       {/* 2144844 - 300x250 #1 */}
       <div className="w-full mb-8">
         <div
           data-type="_mgwidget"
           data-widget-id="2144844"
-          style={{
-            width: "100%",
-          }}
+          style={{ width: "100%" }}
         />
       </div>
 
       {/* 2144999 - 2x2 */}
-      <div className="w-full mb-8">
-        <div
-          data-type="_mgwidget"
-          data-widget-id="2144999"
-          style={{
-            width: "100%",
-          }}
-        />
-      </div>
-
-      {/* 2145171 - 300x250 #2 (2x2 下方) */}
       <div className="w-full">
         <div
           data-type="_mgwidget"
-          data-widget-id="undefined"
-          style={{
-            width: "100%",
-          }}
+          data-widget-id="2144999"
+          style={{ width: "100%" }}
         />
       </div>
 
@@ -54,7 +38,6 @@ export default function AdsKeeperMobileBanner() {
           window._mgq.push(["_mgload"]);
         }}
       />
-
     </div>
   );
 }
