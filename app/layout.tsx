@@ -68,6 +68,11 @@ export default async function RootLayout({
   className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
 >
       <head>
+        <meta
+          name="f139b7c5ed7252605e4587ce39185c9b8deab0c"
+          content="f139b7c5ed7252605e4587ce39185c9b8deab0c"
+        />
+
         <Script
           async
           strategy="afterInteractive"
