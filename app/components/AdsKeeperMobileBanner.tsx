@@ -20,11 +20,16 @@ export default function AdsKeeperMobileBanner() {
       <Script
         src="https://jsc.adskeeper.com/site/1117875.js"
         strategy="afterInteractive"
-        onLoad={() => {
-          window._mgq = window._mgq || [];
-          window._mgq.push(["_mgc.load"]);
-        }}
       />
+
+      <Script id="adskeeper-mobile-init" strategy="afterInteractive">
+        {`
+          (function(w,q){
+            w[q]=w[q]||[];
+            w[q].push(["_mgc.load"]);
+          })(window,"_mgq");
+        `}
+      </Script>
     </div>
   );
 }
