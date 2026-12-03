@@ -19,10 +19,9 @@ export default function AdsKeeperMobileBanner() {
           data-widget-id="2144844"
           style={{
             width: "100%",
-            minHeight: "250px",
           }}
         />
-        <Script id="adskeeper-init-2144844-1">
+        <Script id="adskeeper-init-2144844-1" strategy="afterInteractive">
           {`
             (function(w,q){
               w[q]=w[q]||[];
@@ -41,7 +40,7 @@ export default function AdsKeeperMobileBanner() {
             width: "100%",
           }}
         />
-        <Script id="adskeeper-init-2144999">
+        <Script id="adskeeper-init-2144999" strategy="afterInteractive">
           {`
             (function(w,q){
               w[q]=w[q]||[];
@@ -58,10 +57,9 @@ export default function AdsKeeperMobileBanner() {
           data-widget-id="2145171"
           style={{
             width: "100%",
-            minHeight: "250px",
           }}
         />
-        <Script id="adskeeper-init-2145171">
+        <Script id="adskeeper-init-2145171" strategy="afterInteractive">
           {`
             (function(w,q){
               w[q]=w[q]||[];
