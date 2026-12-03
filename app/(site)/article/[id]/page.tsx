@@ -274,7 +274,7 @@ export default async function ArticlePage({
                 <div className="md:hidden my-8 w-full">
                   <div
                     data-type="_mgwidget"
-                    data-widget-id="2145372"
+                    data-widget-id="2144844"
                     style={{ width: "100%" }}
                   />
                 </div>
