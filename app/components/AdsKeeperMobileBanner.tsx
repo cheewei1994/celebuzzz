@@ -12,7 +12,7 @@ export default function AdsKeeperMobileBanner() {
   return (
     <div className="md:hidden my-8 w-full">
 
-      {/* 2144844 - 300x250 */}
+      {/* 2144844 - 300x250 #1 */}
       <div className="w-full mb-8">
         <div
           data-type="_mgwidget"
@@ -22,6 +22,14 @@ export default function AdsKeeperMobileBanner() {
             minHeight: "250px",
           }}
         />
+        <Script id="adskeeper-init-2144844-1">
+          {`
+            (function(w,q){
+              w[q]=w[q]||[];
+              w[q].push(["_mgc.load"]);
+            })(window,"_mgq");
+          `}
+        </Script>
       </div>
 
       {/* 2144999 - 2x2 */}
@@ -33,9 +41,17 @@ export default function AdsKeeperMobileBanner() {
             width: "100%",
           }}
         />
+        <Script id="adskeeper-init-2144999">
+          {`
+            (function(w,q){
+              w[q]=w[q]||[];
+              w[q].push(["_mgc.load"]);
+            })(window,"_mgq");
+          `}
+        </Script>
       </div>
 
-      {/* 2145171 - 300x250 */}
+      {/* 2145171 - 300x250 #2 */}
       <div className="w-full">
         <div
           data-type="_mgwidget"
@@ -45,21 +61,21 @@ export default function AdsKeeperMobileBanner() {
             minHeight: "250px",
           }}
         />
+        <Script id="adskeeper-init-2145171">
+          {`
+            (function(w,q){
+              w[q]=w[q]||[];
+              w[q].push(["_mgc.load"]);
+            })(window,"_mgq");
+          `}
+        </Script>
       </div>
 
+      {/* AdsKeeper Loader - only once */}
       <Script
         src="https://jsc.adskeeper.com/site/1117875.js"
         strategy="afterInteractive"
       />
-
-      <Script id="adskeeper-mobile-init" strategy="afterInteractive">
-        {`
-          (function(w,q){
-            w[q]=w[q]||[];
-            w[q].push(["_mgc.load"]);
-          })(window,"_mgq");
-        `}
-      </Script>
 
     </div>
   );
