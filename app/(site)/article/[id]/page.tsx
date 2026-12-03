@@ -288,6 +288,15 @@ export default async function ArticlePage({
                   />
                 </div>
               )}
+              {index === 3 && (
+                <div className="hidden md:block my-8 w-full">
+                  <div
+                    data-type="_mgwidget"
+                    data-widget-id="2143734"
+                    style={{ width: "100%" }}
+                  />
+                </div>
+              )}
               </React.Fragment>
             ))}
           </div>
