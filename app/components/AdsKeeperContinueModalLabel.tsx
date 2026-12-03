@@ -10,23 +10,28 @@ declare global {
 
 export default function AdsKeeperContinueModalLabel() {
   useEffect(() => {
-    window._mgq = window._mgq || [];
-    window._mgq.push(["_mgc.load"]);
+    const pushLoad = () => {
+      window._mgq = window._mgq || [];
+      window._mgq.push(["_mgc.load"]);
+    };
+
+    pushLoad();
+    const t1 = window.setTimeout(pushLoad, 800);
+    const t2 = window.setTimeout(pushLoad, 2000);
+
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
   }, []);
 
   return (
     <>
       <style jsx global>{`
-        [data-widget-id="2145605"] [class*="header"],
-        [data-widget-id="2145605"] [class*="head"],
-        [data-widget-id="2145605"] [class*="top"],
-        [data-widget-id="2145605"] [class*="bar"] {
+        .把頂部列CLASS換成這裡 {
           position: relative !important;
         }
-        [data-widget-id="2145605"] [class*="header"]::before,
-        [data-widget-id="2145605"] [class*="head"]::before,
-        [data-widget-id="2145605"] [class*="top"]::before,
-        [data-widget-id="2145605"] [class*="bar"]::before {
+        .把頂部列CLASS換成這裡::before {
           content: "繼續閱讀";
           position: absolute;
           left: 14px;
