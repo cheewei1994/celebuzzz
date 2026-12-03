@@ -38,7 +38,7 @@ export default function AdsKeeperMobileBanner() {
       <div className="w-full">
         <div
           data-type="_mgwidget"
-          data-widget-id="2145171"
+          data-widget-id="undefined"
           style={{
             width: "100%",
           }}
