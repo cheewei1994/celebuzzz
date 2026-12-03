@@ -12,21 +12,38 @@ export default function AdsKeeperMobileBanner() {
   return (
     <div className="md:hidden my-8 w-full">
 
-      {/* 300x250 Banner - Widget 2144844 */}
+      {/* 2144844 - 300x250 #1 */}
       <div className="w-full mb-8">
         <div
           data-type="_mgwidget"
           data-widget-id="2144844"
-          style={{ width: "100%", minHeight: "250px" }}
+          style={{
+            width: "100%",
+            minHeight: "250px",
+          }}
         />
       </div>
 
-      {/* 2 columns x 2 rows - Widget 2144999 */}
-      <div className="w-full">
+      {/* 2144999 - 2x2 */}
+      <div className="w-full mb-8">
         <div
           data-type="_mgwidget"
           data-widget-id="2144999"
-          style={{ width: "100%" }}
+          style={{
+            width: "100%",
+          }}
+        />
+      </div>
+
+      {/* 2144844 - 300x250 #2 */}
+      <div className="w-full">
+        <div
+          data-type="_mgwidget"
+          data-widget-id="2144844"
+          style={{
+            width: "100%",
+            minHeight: "250px",
+          }}
         />
       </div>
 
