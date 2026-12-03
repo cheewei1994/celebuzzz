@@ -11,6 +11,7 @@ declare global {
 export default function AdsKeeperMobileBanner() {
   return (
     <div className="md:hidden">
+      {/* 300x250 Banner - Widget 2144844 */}
       <div className="my-8 flex justify-center">
         <div
           data-type="_mgwidget"
@@ -19,6 +20,21 @@ export default function AdsKeeperMobileBanner() {
         />
       </div>
 
+      <Script
+        src="https://jsc.adskeeper.com/site/1117875.js"
+        strategy="afterInteractive"
+      />
+
+      <Script id="adskeeper-mobile-banner-init" strategy="afterInteractive">
+        {`
+          (function(w,q){
+            w[q]=w[q]||[];
+            w[q].push(["_mgc.load"]);
+          })(window,"_mgq");
+        `}
+      </Script>
+
+      {/* 2欄 x 2行 - Widget 2144999 */}
       <div className="my-8 flex justify-center">
         <div
           data-type="_mgwidget"
@@ -26,12 +42,7 @@ export default function AdsKeeperMobileBanner() {
         />
       </div>
 
-      <Script
-        src="https://jsc.adskeeper.com/site/1117875.js"
-        strategy="afterInteractive"
-      />
-
-      <Script id="adskeeper-mobile-init" strategy="afterInteractive">
+      <Script id="adskeeper-mobile-grid-init" strategy="afterInteractive">
         {`
           (function(w,q){
             w[q]=w[q]||[];
