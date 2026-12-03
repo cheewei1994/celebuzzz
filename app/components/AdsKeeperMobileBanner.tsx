@@ -36,6 +36,7 @@ export default function AdsKeeperMobileBanner() {
         onLoad={() => {
           window._mgq = window._mgq || [];
           window._mgq.push(["_mgload"]);
+          window._mgq.push(["_mgc.load"]);
         }}
       />
     </div>
