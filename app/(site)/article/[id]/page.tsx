@@ -290,6 +290,21 @@ export default async function ArticlePage({
                 </div>
               )}
 
+              {index === 0 && (
+                <div className="md:hidden my-8 w-full">
+                  <div
+                    data-type="_mgwidget"
+                    data-widget-id="2146603"
+                    style={{ width: "100%" }}
+                  />
+                  <script
+                    dangerouslySetInnerHTML={{
+                      __html: `(function(w,q){w[q]=w[q]||[];w[q].push(["_mgc.load"])})(window,"_mgq");`,
+                    }}
+                  />
+                </div>
+              )}
+
               {index === 1 && (
                 <div className="hidden md:block my-8">
                   <AdsKeeperWidget />
@@ -338,6 +353,20 @@ export default async function ArticlePage({
                   <div
                     data-type="_mgwidget"
                     data-widget-id="2146457"
+                    style={{ width: "100%" }}
+                  />
+                  <script
+                    dangerouslySetInnerHTML={{
+                      __html: `(function(w,q){w[q]=w[q]||[];w[q].push(["_mgc.load"])})(window,"_mgq");`,
+                    }}
+                  />
+                </div>
+              )}
+              {index === 5 && (
+                <div className="md:hidden my-8 w-full">
+                  <div
+                    data-type="_mgwidget"
+                    data-widget-id="2146588"
                     style={{ width: "100%" }}
                   />
                   <script
