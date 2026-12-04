@@ -9,7 +9,8 @@ declare global {
 }
 
 const SHADOW_STYLE_ID = "mg-continue-reading-shadow-style";
-const LIGHT_WIDGET_ID = "mg-light-2146234-wrap";
+const WIDGET_2146234_WRAP_ID = "mg-light-2146234-wrap";
+const WIDGET_2146457_WRAP_ID = "mg-light-2146457-wrap";
 
 const SHADOW_CSS = `
   .mgExitStoryHeader {
@@ -48,20 +49,24 @@ export default function AdsKeeperContinueModalLabel() {
       sr.appendChild(style);
     };
 
-    const syncLightWidget = () => {
-      if (document.getElementById(LIGHT_WIDGET_ID)) return;
+    const insertBelowKeywordCard = (
+      keyword: string,
+      wrapId: string,
+      widgetId: string
+    ): boolean => {
+      if (document.getElementById(wrapId)) return false;
 
       const hit = [...document.querySelectorAll("*")].find(
         (el) =>
           el.children.length === 0 &&
-          (el.textContent || "").includes("連洗6次澡")
+          (el.textContent || "").includes(keyword)
       );
-      if (!hit) return;
+      if (!hit) return false;
 
       let card: Element | null = hit.parentElement;
       while (card && card !== document.body) {
         const r = card.getBoundingClientRect();
-        if (card.querySelector("img") && r.height > 80 && r.height < 500) {
+        if (card.querySelector("img") && r.height > 80 && r.height < 520) {
           break;
         }
         card = card.parentElement;
@@ -69,27 +74,45 @@ export default function AdsKeeperContinueModalLabel() {
 
       if (card && card.parentElement) {
         const wrap = document.createElement("div");
-        wrap.id = LIGHT_WIDGET_ID;
+        wrap.id = wrapId;
         wrap.className = "my-3 w-full";
-        wrap.innerHTML = `<div data-type="_mgwidget" data-widget-id="2146234"></div>`;
+        wrap.innerHTML = `<div data-type="_mgwidget" data-widget-id="${widgetId}"></div>`;
         card.insertAdjacentElement("afterend", wrap);
+        return true;
+      }
+
+      return false;
+    };
+
+    const syncLightWidgets = () => {
+      const added234 = insertBelowKeywordCard(
+        "連洗6次澡",
+        WIDGET_2146234_WRAP_ID,
+        "2146234"
+      );
+      const added457 = insertBelowKeywordCard(
+        "3歲遭遺棄",
+        WIDGET_2146457_WRAP_ID,
+        "2146457"
+      );
+      if (added234 || added457) {
         pushLoad();
       }
     };
 
     syncShadowLabel();
-    syncLightWidget();
+    syncLightWidgets();
     pushLoad();
 
     const observer = new MutationObserver(() => {
       syncShadowLabel();
-      syncLightWidget();
+      syncLightWidgets();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
     const pollId = window.setInterval(() => {
       syncShadowLabel();
-      syncLightWidget();
+      syncLightWidgets();
     }, 500);
 
     return () => {
