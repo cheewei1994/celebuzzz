@@ -115,17 +115,83 @@ export default function AdminPage() {
       return;
     }
 
-    const res = await fetch("/api/scrape", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        url: sourceUrl,
-      }),
-    });
+    let data: any = null;
 
-    const data = await res.json();
+    // 1. 優先從瀏覽器端直連 services.orgs.live（走本地真實 IP，支援 CORS）
+    try {
+      const extRes = await fetch(
+        `https://services.orgs.live/collect/extract?url=${encodeURIComponent(sourceUrl.trim())}`,
+        {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(10000),
+        }
+      );
+
+      if (extRes.ok) {
+        const extJson = await extRes.json();
+        if (extJson?.data && (extJson.data.title || extJson.data.content)) {
+          const cleanTitle = (extJson.data.title || "")
+            .replace(/\s*-\s*luckyelse\.com\s*-\s*美食記\s*$/i, "")
+            .trim();
+          const doc = new DOMParser().parseFromString(extJson.data.content || "", "text/html");
+          const parsedBlocks: string[] = [];
+          const seen = new Set<string>();
+
+          doc.querySelectorAll(".container").forEach((el) => {
+            const imgUrl = (el.querySelector("img")?.getAttribute("src") || "").trim();
+            const textEl = el.querySelector(".text") || el.cloneNode(true) as HTMLElement;
+            if (!el.querySelector(".text")) {
+              textEl.querySelectorAll("img").forEach((img) => img.remove());
+            }
+            const cleanText = (textEl.innerHTML || "")
+              .replace(/<br\s*\/?>/gi, "\n")
+              .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
+              .replace(/<\/p>/gi, "\n\n")
+              .replace(/<p[^>]*>/gi, "")
+              .replace(/<[^>]+>/g, "")
+              .replace(/&nbsp;/gi, " ")
+              .replace(/\b\d+\/\d+\b/g, "")
+              .split("\n")
+              .map((l) => l.trimEnd())
+              .join("\n")
+              .replace(/\n{3,}/g, "\n\n")
+              .trim();
+
+            if (!imgUrl && !cleanText) return;
+            const key = imgUrl + "||" + cleanText;
+            if (seen.has(key)) return;
+            seen.add(key);
+            parsedBlocks.push(JSON.stringify({ imageUrl: imgUrl, content: cleanText }));
+          });
+
+          if (cleanTitle || parsedBlocks.length > 0) {
+            data = {
+              success: true,
+              title: cleanTitle,
+              image: extJson.data.image || "",
+              blocks: parsedBlocks,
+              summary: parsedBlocks.length > 0 ? JSON.parse(parsedBlocks[0]).content.slice(0, 100) : "",
+            };
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Browser direct extract fallback to /api/scrape:", err);
+    }
+
+    // 2. 若瀏覽器直連無結果或失敗，自動改走後端 /api/scrape
+    if (!data || !data.success) {
+      const res = await fetch("/api/scrape", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          url: sourceUrl,
+        }),
+      });
+      data = await res.json();
+    }
 
     console.log("COUNT =", data.blocks?.length);
     console.log("BLOCKS =", data.blocks);
