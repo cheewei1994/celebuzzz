@@ -311,6 +311,21 @@ export default async function ArticlePage({
                 </div>
               )}
 
+        {index === 1 && (
+          <div className="hidden md:block my-8 w-full">
+            <div
+              data-type="_mgwidget"
+              data-widget-id="2146682"
+              style={{ width: "100%" }}
+            />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `(function(w,q){w[q]=w[q]||[];w[q].push(["_mgc.load"])})(window,"_mgq");`,
+              }}
+            />
+          </div>
+        )}
+
               {index === 1 && <AdsKeeperMobileBanner />}
               {index === 1 && (
                 <div className="md:hidden my-8 w-full">
