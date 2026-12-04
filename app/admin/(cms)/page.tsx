@@ -133,36 +133,93 @@ export default function AdminPage() {
           const cleanTitle = (extJson.data.title || "")
             .replace(/\s*-\s*luckyelse\.com\s*-\s*美食記\s*$/i, "")
             .trim();
-          const doc = new DOMParser().parseFromString(extJson.data.content || "", "text/html");
+          const contentHtml = extJson.data.content || "";
+          const doc = new DOMParser().parseFromString(contentHtml, "text/html");
           const parsedBlocks: string[] = [];
           const seen = new Set<string>();
 
-          doc.querySelectorAll(".container").forEach((el) => {
-            const imgUrl = (el.querySelector("img")?.getAttribute("src") || "").trim();
-            const textEl = el.querySelector(".text") || el.cloneNode(true) as HTMLElement;
-            if (!el.querySelector(".text")) {
-              textEl.querySelectorAll("img").forEach((img) => img.remove());
-            }
-            const cleanText = (textEl.innerHTML || "")
+          const cleanHtml = (html: string) => {
+            return html
               .replace(/<br\s*\/?>/gi, "\n")
               .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
               .replace(/<\/p>/gi, "\n\n")
+              .replace(/<\/div>\s*<div[^>]*>/gi, "\n\n")
+              .replace(/<\/div>/gi, "\n\n")
               .replace(/<p[^>]*>/gi, "")
+              .replace(/<div[^>]*>/gi, "")
+              .replace(/<script[\s\S]*?<\/script>/gi, "")
+              .replace(/<style[\s\S]*?<\/style>/gi, "")
               .replace(/<[^>]+>/g, "")
               .replace(/&nbsp;/gi, " ")
+              .replace(/&amp;/gi, "&")
+              .replace(/&quot;/gi, '"')
+              .replace(/&#39;/gi, "'")
               .replace(/\b\d+\/\d+\b/g, "")
               .split("\n")
-              .map((l) => l.trimEnd())
+              .map((l) => l.trim())
+              .filter(Boolean)
               .join("\n")
               .replace(/\n{3,}/g, "\n\n")
               .trim();
+          };
 
-            if (!imgUrl && !cleanText) return;
-            const key = imgUrl + "||" + cleanText;
+          const addBlock = (imgUrl: string, html: string) => {
+            const cleanText = cleanHtml(html);
+            const image = (imgUrl || "").trim();
+
+            if (!image && !cleanText) return;
+
+            const key = image + "||" + cleanText;
+
             if (seen.has(key)) return;
+
             seen.add(key);
-            parsedBlocks.push(JSON.stringify({ imageUrl: imgUrl, content: cleanText }));
-          });
+
+            parsedBlocks.push(
+              JSON.stringify({
+                imageUrl: image,
+                content: cleanText,
+              })
+            );
+          };
+
+          // 1. 原本的 .container 格式
+          const containers = Array.from(doc.querySelectorAll(".container"));
+
+          if (containers.length > 0) {
+            containers.forEach((el) => {
+              const imgUrl =
+                (el.querySelector("img")?.getAttribute("src") || "").trim();
+
+              const textEl =
+                el.querySelector(".text") ||
+                (el.cloneNode(true) as HTMLElement);
+
+              if (!el.querySelector(".text")) {
+                textEl.querySelectorAll("img").forEach((img) => img.remove());
+              }
+
+              addBlock(imgUrl, textEl.innerHTML || "");
+            });
+          }
+
+          // 2. KimiShare / 一般 HTML：沒有 .container 時直接讀 body
+          if (containers.length === 0) {
+            const firstImage =
+              (doc.querySelector("img")?.getAttribute("src") || "").trim();
+
+            const bodyHtml = doc.body?.innerHTML || contentHtml;
+
+            addBlock(
+              extJson.data.image || firstImage,
+              bodyHtml
+            );
+          }
+
+          // 3. 如果服務返回的是純文字
+          if (parsedBlocks.length === 0 && contentHtml.trim()) {
+            addBlock(extJson.data.image || "", contentHtml);
+          }
 
           if (cleanTitle || parsedBlocks.length > 0) {
             data = {
