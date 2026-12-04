@@ -99,7 +99,7 @@ export default async function ArticlePage({
 
   const categoryName = currentCategory?.name || article.category;
 
-  const relatedResult = await db.query(
+  const sameCategoryResult = await db.query(
     `SELECT
        id,
        title,
@@ -109,12 +109,35 @@ export default async function ArticlePage({
      FROM public.articles
      WHERE status = $1
        AND id <> $2
+       AND category = $3
      ORDER BY views DESC
      LIMIT 15`,
-    ["published", article.id],
+    ["published", article.id, categoryName],
   );
 
-  const relatedArticles = relatedResult.rows;
+  let relatedArticles = sameCategoryResult.rows;
+
+  if (relatedArticles.length < 15) {
+    const remaining = 15 - relatedArticles.length;
+
+    const otherArticlesResult = await db.query(
+      `SELECT
+         id,
+         title,
+         cover,
+         created_at,
+         views
+       FROM public.articles
+       WHERE status = $1
+         AND id <> $2
+         AND category <> $3
+       ORDER BY views DESC
+       LIMIT $4`,
+      ["published", article.id, categoryName, remaining],
+    );
+
+    relatedArticles = [...relatedArticles, ...otherArticlesResult.rows];
+  }
 
   return (
     <main className="w-full pt-4 pb-10">
@@ -186,7 +209,7 @@ export default async function ArticlePage({
               <a
                 href={`/article/${item.id}`}
                 className={`
-    ${index >= 6 ? "hidden md:grid" : ""}
+    ${index >= 15 ? "hidden md:grid" : ""}
 
     flex
     flex-col
@@ -257,6 +280,16 @@ export default async function ArticlePage({
                 </div>
               </a>
 
+              {index === 3 && (
+                <div className="md:hidden my-8 w-full">
+                  <div
+                    data-type="_mgwidget"
+                    data-widget-id="2146234"
+                    style={{ width: "100%" }}
+                  />
+                </div>
+              )}
+
               {index === 1 && (
                 <div className="hidden md:block my-8">
                   <AdsKeeperWidget />
@@ -297,6 +330,20 @@ export default async function ArticlePage({
                     data-type="_mgwidget"
                     data-widget-id="2143734"
                     style={{ width: "100%" }}
+                  />
+                </div>
+              )}
+              {index === 4 && (
+                <div className="md:hidden my-8 w-full">
+                  <div
+                    data-type="_mgwidget"
+                    data-widget-id="2146457"
+                    style={{ width: "100%" }}
+                  />
+                  <script
+                    dangerouslySetInnerHTML={{
+                      __html: `(function(w,q){w[q]=w[q]||[];w[q].push(["_mgc.load"])})(window,"_mgq");`,
+                    }}
                   />
                 </div>
               )}

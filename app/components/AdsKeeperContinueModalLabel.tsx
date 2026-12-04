@@ -9,8 +9,6 @@ declare global {
 }
 
 const SHADOW_STYLE_ID = "mg-continue-reading-shadow-style";
-const WIDGET_2146234_WRAP_ID = "mg-light-2146234-wrap";
-const WIDGET_2146457_WRAP_ID = "mg-light-2146457-wrap";
 
 const SHADOW_CSS = `
   .mgExitStoryHeader {
@@ -84,36 +82,17 @@ export default function AdsKeeperContinueModalLabel() {
       return false;
     };
 
-    const syncLightWidgets = () => {
-      const added234 = insertBelowKeywordCard(
-        "連洗6次澡",
-        WIDGET_2146234_WRAP_ID,
-        "2146234"
-      );
-      const added457 = insertBelowKeywordCard(
-        "3歲遭遺棄",
-        WIDGET_2146457_WRAP_ID,
-        "2146457"
-      );
-      if (added234 || added457) {
-        pushLoad();
-      }
-    };
-
     syncShadowLabel();
-    syncLightWidgets();
     pushLoad();
 
     const observer = new MutationObserver(() => {
       syncShadowLabel();
-      syncLightWidgets();
-    });
+          });
     observer.observe(document.body, { childList: true, subtree: true });
 
     const pollId = window.setInterval(() => {
       syncShadowLabel();
-      syncLightWidgets();
-    }, 500);
+          }, 500);
 
     return () => {
       window.clearInterval(pollId);
