@@ -49,52 +49,56 @@ export default function AdsKeeperContinueModalLabel() {
       sr.appendChild(style);
     };
 
-    const insertBelowKeywordCard = (
-      keyword: string,
+    const getRecommendCardsWithoutAdskeeper = (): Element[] => {
+      const heading = [...document.querySelectorAll("*")].find(
+        (el) =>
+          el.children.length === 0 &&
+          (el.textContent || "").includes("推薦圖集")
+      );
+      const section =
+        heading?.closest("section") || heading?.parentElement?.parentElement;
+      if (!section) return [];
+
+      return [...section.querySelectorAll("a")].filter((a) => {
+        if (
+          a.closest(
+            `#${WIDGET_2146234_WRAP_ID}, #${WIDGET_2146457_WRAP_ID}, [data-widget-id], [id^='mg-'], [class*='mg']`
+          )
+        ) {
+          return false;
+        }
+        const r = a.getBoundingClientRect();
+        return (
+          !!a.querySelector("img") &&
+          r.width > 120 &&
+          r.height > 80 &&
+          r.height < 520
+        );
+      });
+    };
+
+    const insertBelowCard = (
+      cardIndex: number,
       wrapId: string,
       widgetId: string
     ): boolean => {
       if (document.getElementById(wrapId)) return false;
 
-      const hit = [...document.querySelectorAll("*")].find(
-        (el) =>
-          el.children.length === 0 &&
-          (el.textContent || "").includes(keyword)
-      );
-      if (!hit) return false;
+      const cards = getRecommendCardsWithoutAdskeeper();
+      const targetCard = cards[cardIndex];
+      if (!targetCard || !targetCard.parentElement) return false;
 
-      let card: Element | null = hit.parentElement;
-      while (card && card !== document.body) {
-        const r = card.getBoundingClientRect();
-        if (card.querySelector("img") && r.height > 80 && r.height < 520) {
-          break;
-        }
-        card = card.parentElement;
-      }
-
-      if (card && card.parentElement) {
-        const wrap = document.createElement("div");
-        wrap.id = wrapId;
-        wrap.className = "my-3 w-full";
-        wrap.innerHTML = `<div data-type="_mgwidget" data-widget-id="${widgetId}"></div>`;
-        card.insertAdjacentElement("afterend", wrap);
-        return true;
-      }
-
-      return false;
+      const wrap = document.createElement("div");
+      wrap.id = wrapId;
+      wrap.className = "my-3 w-full";
+      wrap.innerHTML = `<div data-type="_mgwidget" data-widget-id="${widgetId}"></div>`;
+      targetCard.insertAdjacentElement("afterend", wrap);
+      return true;
     };
 
     const syncLightWidgets = () => {
-      const added234 = insertBelowKeywordCard(
-        "連洗6次澡",
-        WIDGET_2146234_WRAP_ID,
-        "2146234"
-      );
-      const added457 = insertBelowKeywordCard(
-        "3歲遭遺棄",
-        WIDGET_2146457_WRAP_ID,
-        "2146457"
-      );
+      const added234 = insertBelowCard(0, WIDGET_2146234_WRAP_ID, "2146234");
+      const added457 = insertBelowCard(1, WIDGET_2146457_WRAP_ID, "2146457");
       if (added234 || added457) {
         pushLoad();
       }
