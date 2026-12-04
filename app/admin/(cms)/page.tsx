@@ -17,6 +17,7 @@ export default function AdminPage() {
   const [category, setCategory] = useState("台灣");
   const [summary, setSummary] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
+  const [isScraping, setIsScraping] = useState(false);
 
   const [showImageModal, setShowImageModal] = useState(false);
 
@@ -110,125 +111,572 @@ export default function AdminPage() {
   };
 
   const handleScrape = async () => {
+    if (isScraping) return;
+
+    setIsScraping(true);
+
     if (!sourceUrl) {
+      setIsScraping(false);
       alert("請輸入文章網址");
       return;
     }
 
     let data: any = null;
 
-    // 1. 優先從瀏覽器端直連 services.orgs.live（走本地真實 IP，支援 CORS）
+    // 1. 優先從瀏覽器端直連 services.orgs.live
+    // KimiShare 特別處理：
+    // 每一個分頁 = 一個 Block
     try {
-      const extRes = await fetch(
-        `https://services.orgs.live/collect/extract?url=${encodeURIComponent(sourceUrl.trim())}`,
-        {
-          headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(10000),
-        }
-      );
+      const isKimiShare = /kimishare\.org/i.test(sourceUrl.trim());
 
-      if (extRes.ok) {
-        const extJson = await extRes.json();
-        if (extJson?.data && (extJson.data.title || extJson.data.content)) {
-          const cleanTitle = (extJson.data.title || "")
-            .replace(/\s*-\s*luckyelse\.com\s*-\s*美食記\s*$/i, "")
-            .trim();
-          const contentHtml = extJson.data.content || "";
-          const doc = new DOMParser().parseFromString(contentHtml, "text/html");
-          const parsedBlocks: string[] = [];
-          const seen = new Set<string>();
+      if (isKimiShare) {
+        const baseUrl = sourceUrl.trim();
 
-          const cleanHtml = (html: string) => {
-            return html
-              .replace(/<br\s*\/?>/gi, "\n")
-              .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
-              .replace(/<\/p>/gi, "\n\n")
-              .replace(/<\/div>\s*<div[^>]*>/gi, "\n\n")
-              .replace(/<\/div>/gi, "\n\n")
-              .replace(/<p[^>]*>/gi, "")
-              .replace(/<div[^>]*>/gi, "")
-              .replace(/<script[\s\S]*?<\/script>/gi, "")
-              .replace(/<style[\s\S]*?<\/style>/gi, "")
-              .replace(/<[^>]+>/g, "")
-              .replace(/&nbsp;/gi, " ")
-              .replace(/&amp;/gi, "&")
-              .replace(/&quot;/gi, '"')
-              .replace(/&#39;/gi, "'")
-              .replace(/\b\d+\/\d+\b/g, "")
-              .split("\n")
-              .map((l) => l.trim())
-              .filter(Boolean)
-              .join("\n")
-              .replace(/\n{3,}/g, "\n\n")
-              .trim();
+        const cleanPageText = (html: string, imageUrl: string) => {
+          const pageDoc = new DOMParser().parseFromString(
+            html || "",
+            "text/html"
+          );
+
+          // 移除 script / style / noscript
+          pageDoc
+            .querySelectorAll("script, style, noscript")
+            .forEach((el) => el.remove());
+
+          const body = pageDoc.body;
+
+          if (!body) {
+            return {
+              image: imageUrl || "",
+              content: "",
+            };
+          }
+
+          // 找這一頁自己的第一張圖片
+          const firstImg = body.querySelector("img");
+
+          let pageImage = imageUrl || "";
+
+          if (firstImg) {
+            const src =
+              firstImg.getAttribute("src") ||
+              firstImg.getAttribute("data-src") ||
+              firstImg.getAttribute("data-original") ||
+              firstImg.getAttribute("data-lazy-src") ||
+              "";
+
+            if (src.trim()) {
+              try {
+                pageImage = new URL(src.trim(), baseUrl).href;
+              } catch {
+                pageImage = src.trim();
+              }
+            }
+
+            // 圖片不進正文
+            firstImg.remove();
+          }
+
+          // DEBUG：查看 KimiShare 頁面元素結構
+          console.log(
+            "KIMISHARE BODY CHILDREN =",
+            JSON.stringify(
+              Array.from(body.children).map((el) => ({
+                tag: el.tagName,
+                id: el.id,
+                className: el.className,
+                text: (el.textContent || "").trim().slice(0, 150),
+              })),
+              null,
+              2
+            )
+          );
+
+          // DEBUG：找出包含日期的元素
+          console.log(
+            "KIMISHARE DATE ELEMENTS =",
+            JSON.stringify(
+              Array.from(body.querySelectorAll("*"))
+                .filter((el) => /\\b\\d{4}-\\d{2}-\\d{2}\\b/.test(el.textContent || ""))
+                .slice(0, 20)
+                .map((el) => ({
+                  tag: el.tagName,
+                  id: el.id,
+                  className: el.className,
+                  text: (el.textContent || "").trim().slice(0, 200),
+                })),
+              null,
+              2
+            )
+          );
+
+          // 保留 KimiShare 原本的段落 / 換行結構
+          // 不用 body.innerText 重新壓縮換行，避免破壞原文排版
+          const clone = body.cloneNode(true) as HTMLElement;
+
+          // 圖片不進正文
+          clone.querySelectorAll("img").forEach((el) => el.remove());
+
+          // 將原 HTML 的段落結構轉成真正的換行
+          clone.querySelectorAll("br").forEach((el) => {
+            el.replaceWith("\n");
+          });
+
+          clone.querySelectorAll("p, div").forEach((el) => {
+            el.insertAdjacentText("afterend", "\n");
+          });
+
+          let text = clone.textContent
+            ?.replace(/\r/g, "")
+            .replace(/[ \t]+\n/g, "\n")
+            .replace(/\n[ \t]+/g, "\n")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim() || "";
+
+          console.log(
+            "KIMISHARE TEXT FIRST 200 =",
+            JSON.stringify(text.slice(0, 200))
+          );
+
+          // 移除 KimiShare 每頁開頭的：
+          // 分類
+          // 日期
+          // 作者帳號
+          // 作者可能和正文黏在同一行，所以只刪除作者帳號，不刪正文
+          text = text.replace(
+            /^[^\r\n]+\r?\n\s*\d{4}-\d{2}-\d{2}\s*\r?\n\s*[A-Za-z0-9_.-]+\s*/i,
+            ""
+          ).trim();
+
+          return {
+            image: pageImage,
+            content: text,
           };
+        };
 
-          const addBlock = (imgUrl: string, html: string) => {
-            const cleanText = cleanHtml(html);
-            const image = (imgUrl || "").trim();
+        const kimiBlocks: string[] = [];
+        const seenPageContents = new Set<string>();
 
-            if (!image && !cleanText) return;
+        let firstTitle = "";
+        let firstImage = "";
 
-            const key = image + "||" + cleanText;
+        // KimiShare：每批最多 10 頁並行，自動抓到最後一頁
+        const KIMI_BATCH_SIZE = 10;
 
-            if (seen.has(key)) return;
+        const fetchKimiPage = async (
+          page: number,
+          probeOnly = false
+        ) => {
+          const pageUrl =
+            page === 1
+              ? baseUrl
+              : `${baseUrl.replace(/\/+$/, "")}/page/${page - 1}`;
 
-            seen.add(key);
+          console.log(
+            "KIMISHARE FETCH PAGE =",
+            page,
+            pageUrl
+          );
 
-            parsedBlocks.push(
+          try {
+            const extRes = await fetch(
+              `https://services.orgs.live/collect/extract?url=${encodeURIComponent(pageUrl)}`,
+              {
+                headers: {
+                  Accept: "application/json",
+                },
+                signal: AbortSignal.timeout(
+                  probeOnly ? 8000 : 15000
+                ),
+              }
+            );
+
+            if (!extRes.ok) {
+              console.log(
+                "KIMISHARE PAGE FAILED =",
+                page,
+                extRes.status
+              );
+              return null;
+            }
+
+            let extJson = await extRes.json();
+
+            // KimiShare 空頁面直接停止，不重試
+            // 避免不存在的分頁浪費等待時間
+            if (!extJson?.data?.content?.trim()) {
+              console.log(
+                "KIMISHARE PAGE EMPTY =",
+                page
+              );
+              return null;
+            }
+
+            const pageHtml = extJson?.data?.content || "";
+
+            console.log(
+              "KIMISHARE RAW PAGE CONTENT LENGTH =",
+              page,
+              pageHtml.length
+            );
+
+            if (!pageHtml.trim()) {
+              console.log(
+                "KIMISHARE PAGE EMPTY =",
+                page
+              );
+              return null;
+            }
+
+            const result = cleanPageText(
+              pageHtml,
+              extJson?.data?.image || ""
+            );
+
+            const content = result.content.trim();
+
+            if (!content) {
+              console.log(
+                "KIMISHARE PAGE NO CONTENT =",
+                page
+              );
+              return null;
+            }
+
+            return {
+              page,
+              title: extJson?.data?.title || "",
+              image: extJson?.data?.image || "",
+              content,
+            };
+          } catch (pageErr) {
+            console.warn(
+              "KIMISHARE PAGE ERROR =",
+              page,
+              pageErr
+            );
+
+            return null;
+          }
+        };
+
+        // KimiShare：10 頁一批
+        // 第一批直接抓 1～10
+        // 後續先探測下一頁，確認存在後才抓下一批
+        let nextPage = 1;
+        let firstBatch = true;
+
+        while (true) {
+          let batchResults: Awaited<
+            ReturnType<typeof fetchKimiPage>
+          >[] = [];
+
+          if (firstBatch) {
+            const batchPages = Array.from(
+              { length: 10 },
+              (_, index) => index + 1
+            );
+
+            console.log(
+              "KIMISHARE BATCH START =",
+              batchPages[0],
+              "-",
+              batchPages[batchPages.length - 1]
+            );
+
+            batchResults = await Promise.all(
+              batchPages.map((page) =>
+                fetchKimiPage(page)
+              )
+            );
+
+            firstBatch = false;
+          } else {
+            // ⭐ 不要一次盲抓下一整批
+            // 先確認下一頁真的存在
+            console.log(
+              "KIMISHARE PROBE PAGE =",
+              nextPage
+            );
+
+            const probeResult =
+              await fetchKimiPage(nextPage, true);
+
+            if (!probeResult) {
+              console.log(
+                "KIMISHARE NO MORE PAGES =",
+                nextPage
+              );
+              break;
+            }
+
+            // 第 N 頁存在後，再並行抓 N+1 ～ N+9
+            const remainingPages = Array.from(
+              { length: 9 },
+              (_, index) => nextPage + index + 1
+            );
+
+            console.log(
+              "KIMISHARE BATCH START =",
+              nextPage,
+              "-",
+              remainingPages[remainingPages.length - 1]
+            );
+
+            const remainingResults =
+              await Promise.all(
+                remainingPages.map((page) =>
+                  fetchKimiPage(page, true)
+                )
+              );
+
+            batchResults = [
+              probeResult,
+              ...remainingResults,
+            ];
+          }
+
+          const validResults = batchResults
+            .filter(
+              (
+                result
+              ): result is {
+                page: number;
+                title: string;
+                image: string;
+                content: string;
+              } => result !== null
+            )
+            .sort(
+              (a, b) => a.page - b.page
+            );
+
+          if (validResults.length === 0) {
+            console.log(
+              "KIMISHARE BATCH EMPTY - STOP"
+            );
+            break;
+          }
+
+          for (const result of validResults) {
+            if (result.page === 1) {
+              firstTitle = result.title
+                .replace(
+                  /\s*-\s*luckyelse\.com\s*-\s*美食記\s*$/i,
+                  ""
+                )
+                .trim();
+
+              firstImage = result.image;
+            }
+
+            const content = result.content;
+
+            if (seenPageContents.has(content)) {
+              console.log(
+                "KIMISHARE DUPLICATE PAGE =",
+                result.page
+              );
+              continue;
+            }
+
+            seenPageContents.add(content);
+
+            // 不使用 services 回傳的文章封面
+            const pageImage = "";
+
+            kimiBlocks.push(
               JSON.stringify({
-                imageUrl: image,
-                content: cleanText,
+                imageUrl: pageImage,
+                content,
               })
             );
-          };
 
-          // 1. 原本的 .container 格式
-          const containers = Array.from(doc.querySelectorAll(".container"));
-
-          if (containers.length > 0) {
-            containers.forEach((el) => {
-              const imgUrl =
-                (el.querySelector("img")?.getAttribute("src") || "").trim();
-
-              const textEl =
-                el.querySelector(".text") ||
-                (el.cloneNode(true) as HTMLElement);
-
-              if (!el.querySelector(".text")) {
-                textEl.querySelectorAll("img").forEach((img) => img.remove());
-              }
-
-              addBlock(imgUrl, textEl.innerHTML || "");
-            });
-          }
-
-          // 2. KimiShare / 一般 HTML：沒有 .container 時直接讀 body
-          if (containers.length === 0) {
-            const firstImage =
-              (doc.querySelector("img")?.getAttribute("src") || "").trim();
-
-            const bodyHtml = doc.body?.innerHTML || contentHtml;
-
-            addBlock(
-              extJson.data.image || firstImage,
-              bodyHtml
+            console.log(
+              "KIMISHARE PAGE",
+              result.page,
+              "CONTENT LENGTH =",
+              content.length
             );
           }
 
-          // 3. 如果服務返回的是純文字
-          if (parsedBlocks.length === 0 && contentHtml.trim()) {
-            addBlock(extJson.data.image || "", contentHtml);
+          // 如果這一批不是完整 10 頁
+          // 代表已經碰到最後一頁
+          const hasEmptyPage = batchResults.some(
+            (result) => result === null
+          );
+
+          if (hasEmptyPage) {
+            console.log(
+              "KIMISHARE LAST BATCH DETECTED - STOP"
+            );
+            break;
           }
 
-          if (cleanTitle || parsedBlocks.length > 0) {
-            data = {
-              success: true,
-              title: cleanTitle,
-              image: extJson.data.image || "",
-              blocks: parsedBlocks,
-              summary: parsedBlocks.length > 0 ? JSON.parse(parsedBlocks[0]).content.slice(0, 100) : "",
+          nextPage += 10;
+        }
+
+        console.log(
+          "KIMISHARE TOTAL BLOCKS =",
+          kimiBlocks.length
+        );
+
+        console.log(
+          "KIMISHARE BLOCKS =",
+          kimiBlocks
+        );
+
+        if (firstTitle || kimiBlocks.length > 0) {
+          data = {
+            success: true,
+            title: firstTitle,
+            image: firstImage,
+            blocks: kimiBlocks,
+            summary:
+              kimiBlocks.length > 0
+                ? JSON.parse(kimiBlocks[0]).content.slice(0, 100)
+                : "",
+          };
+        }
+      } else {
+        // =====================================================
+        // 其它網站：維持原本 services.orgs.live 邏輯
+        // =====================================================
+
+        const extRes = await fetch(
+          `https://services.orgs.live/collect/extract?url=${encodeURIComponent(
+            sourceUrl.trim()
+          )}`,
+          {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(10000),
+          }
+        );
+
+        if (extRes.ok) {
+          const extJson = await extRes.json();
+
+          if (
+            extJson?.data &&
+            (extJson.data.title || extJson.data.content)
+          ) {
+            const cleanTitle = (extJson.data.title || "")
+              .replace(
+                /\s*-\s*luckyelse\.com\s*-\s*美食記\s*$/i,
+                ""
+              )
+              .trim();
+
+            const contentHtml = extJson.data.content || "";
+            const doc = new DOMParser().parseFromString(
+              contentHtml,
+              "text/html"
+            );
+
+            const parsedBlocks: string[] = [];
+            const seen = new Set<string>();
+
+            const cleanHtml = (html: string) => {
+              return html
+                .replace(/<br\s*\/?>/gi, "\n")
+                .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
+                .replace(/<\/p>/gi, "\n\n")
+                .replace(/<\/div>\s*<div[^>]*>/gi, "\n\n")
+                .replace(/<\/div>/gi, "\n\n")
+                .replace(/<p[^>]*>/gi, "")
+                .replace(/<div[^>]*>/gi, "")
+                .replace(/<script[\s\S]*?<\/script>/gi, "")
+                .replace(/<style[\s\S]*?<\/style>/gi, "")
+                .replace(/<[^>]+>/g, "")
+                .replace(/&nbsp;/gi, " ")
+                .replace(/&amp;/gi, "&")
+                .replace(/&quot;/gi, '"')
+                .replace(/&#39;/gi, "'")
+                .replace(/\b\d+\/\d+\b/g, "")
+                .split("\n")
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .join("\n")
+                .replace(/\n{3,}/g, "\n\n")
+                .trim();
             };
+
+            const addBlock = (imgUrl: string, html: string) => {
+              const image = (imgUrl || "").trim();
+              const cleanText = cleanHtml(html);
+
+              if (!image && !cleanText) return;
+
+              const key = image + "||" + cleanText;
+
+              if (seen.has(key)) return;
+
+              seen.add(key);
+
+              parsedBlocks.push(
+                JSON.stringify({
+                  imageUrl: image,
+                  content: cleanText,
+                })
+              );
+            };
+
+            const containers = Array.from(
+              doc.querySelectorAll(".container")
+            );
+
+            if (containers.length > 0) {
+              containers.forEach((el) => {
+                const imgUrl =
+                  (
+                    el.querySelector("img")?.getAttribute("src") ||
+                    ""
+                  ).trim();
+
+                const textEl =
+                  el.querySelector(".text") ||
+                  (el.cloneNode(true) as HTMLElement);
+
+                if (!el.querySelector(".text")) {
+                  textEl
+                    .querySelectorAll("img")
+                    .forEach((img) => img.remove());
+                }
+
+                addBlock(
+                  imgUrl,
+                  textEl.innerHTML || ""
+                );
+              });
+            }
+
+            if (
+              parsedBlocks.length === 0 &&
+              contentHtml.trim()
+            ) {
+              addBlock(
+                extJson.data.image || "",
+                doc.body?.innerHTML || contentHtml
+              );
+            }
+
+            if (
+              cleanTitle ||
+              parsedBlocks.length > 0
+            ) {
+              data = {
+                success: true,
+                title: cleanTitle,
+                image: extJson.data.image || "",
+                blocks: parsedBlocks,
+                summary:
+                  parsedBlocks.length > 0
+                    ? JSON.parse(
+                        parsedBlocks[0]
+                      ).content.slice(0, 100)
+                    : "",
+              };
+            }
           }
         }
       }
@@ -255,6 +703,7 @@ export default function AdminPage() {
 
     if (!data.success) {
       alert("採集失敗");
+      setIsScraping(false);
       return;
     }
 
@@ -304,6 +753,7 @@ export default function AdminPage() {
     }
 
     alert("採集成功");
+    setIsScraping(false);
   };
 
   const publishArticle = async () => {
@@ -356,9 +806,10 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={handleScrape}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg whitespace-nowrap"
+              disabled={isScraping}
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              採集文章
+              {isScraping ? "採集中..." : "採集文章"}
             </button>
           </div>
         </div>
