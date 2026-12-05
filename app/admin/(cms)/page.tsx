@@ -18,6 +18,7 @@ export default function AdminPage() {
   const [summary, setSummary] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [isScraping, setIsScraping] = useState(false);
+  const [toast, setToast] = useState("");
 
   const [showImageModal, setShowImageModal] = useState(false);
 
@@ -115,6 +116,21 @@ export default function AdminPage() {
 
     setIsScraping(true);
 
+    // 開始採集前，先清空上一篇文章的資料
+    setTitle("");
+    setSummary("");
+    setCategory("");
+    setCoverPreview("");
+    setLongImage("");
+    setBlocks([
+      {
+        id: 1,
+        preview: "",
+        imageUrl: "",
+        content: "",
+      },
+    ]);
+
     if (!sourceUrl) {
       setIsScraping(false);
       alert("請輸入文章網址");
@@ -127,7 +143,7 @@ export default function AdminPage() {
     // KimiShare 特別處理：
     // 每一個分頁 = 一個 Block
     try {
-      const isKimiShare = /kimishare\.org/i.test(sourceUrl.trim());
+      const isKimiShare = /kimishare\.org|limte\.net/i.test(sourceUrl.trim());
 
       if (isKimiShare) {
         const baseUrl = sourceUrl.trim();
@@ -217,12 +233,19 @@ export default function AdminPage() {
           // 圖片不進正文
           clone.querySelectorAll("img").forEach((el) => el.remove());
 
-          // 將原 HTML 的段落結構轉成真正的換行
+          // 保留原 HTML 的段落 / 換行結構
+          // <br> = 換行
+          // <p> / <div> 等區塊元素 = 段落
+          // 不直接對所有巢狀 div 加換行，避免正文變得密集或錯亂
           clone.querySelectorAll("br").forEach((el) => {
             el.replaceWith("\n");
           });
 
-          clone.querySelectorAll("p, div").forEach((el) => {
+          const blockTags =
+            "p,div,section,article,blockquote,li,h1,h2,h3,h4,h5,h6";
+
+          clone.querySelectorAll(blockTags).forEach((el) => {
+            el.insertAdjacentText("beforebegin", "\n");
             el.insertAdjacentText("afterend", "\n");
           });
 
@@ -230,6 +253,7 @@ export default function AdminPage() {
             ?.replace(/\r/g, "")
             .replace(/[ \t]+\n/g, "\n")
             .replace(/\n[ \t]+/g, "\n")
+            // 保留最多一個完整空行，讓段落之間有明顯間距
             .replace(/\n{3,}/g, "\n\n")
             .trim() || "";
 
@@ -255,7 +279,6 @@ export default function AdminPage() {
         };
 
         const kimiBlocks: string[] = [];
-        const seenPageContents = new Set<string>();
 
         let firstTitle = "";
         let firstImage = "";
@@ -265,8 +288,14 @@ export default function AdminPage() {
 
         const fetchKimiPage = async (
           page: number,
-          probeOnly = false
-        ) => {
+          probeOnly = false,
+          retryCount = 0
+        ): Promise<{
+          page: number;
+          title: string;
+          image: string;
+          content: string;
+        } | null> => {
           const pageUrl =
             page === 1
               ? baseUrl
@@ -285,9 +314,7 @@ export default function AdminPage() {
                 headers: {
                   Accept: "application/json",
                 },
-                signal: AbortSignal.timeout(
-                  probeOnly ? 8000 : 15000
-                ),
+                signal: AbortSignal.timeout(10000),
               }
             );
 
@@ -295,22 +322,27 @@ export default function AdminPage() {
               console.log(
                 "KIMISHARE PAGE FAILED =",
                 page,
-                extRes.status
+                extRes.status,
+                "RETRY =",
+                retryCount
               );
+
+              if (retryCount < 2) {
+                await new Promise((resolve) =>
+                  setTimeout(resolve, 500)
+                );
+
+                return fetchKimiPage(
+                  page,
+                  probeOnly,
+                  retryCount + 1
+                );
+              }
+
               return null;
             }
 
             let extJson = await extRes.json();
-
-            // KimiShare 空頁面直接停止，不重試
-            // 避免不存在的分頁浪費等待時間
-            if (!extJson?.data?.content?.trim()) {
-              console.log(
-                "KIMISHARE PAGE EMPTY =",
-                page
-              );
-              return null;
-            }
 
             const pageHtml = extJson?.data?.content || "";
 
@@ -320,11 +352,27 @@ export default function AdminPage() {
               pageHtml.length
             );
 
+            // KimiShare 有時會暫時回傳空內容
+            // 空內容不代表分頁不存在，必須重試
             if (!pageHtml.trim()) {
               console.log(
-                "KIMISHARE PAGE EMPTY =",
-                page
+                "KIMISHARE PAGE EMPTY - RETRY =",
+                page,
+                retryCount
               );
+
+              if (retryCount < 2) {
+                await new Promise((resolve) =>
+                  setTimeout(resolve, 800)
+                );
+
+                return fetchKimiPage(
+                  page,
+                  probeOnly,
+                  retryCount + 1
+                );
+              }
+
               return null;
             }
 
@@ -335,11 +383,26 @@ export default function AdminPage() {
 
             const content = result.content.trim();
 
+            // 清洗後沒有正文，也視為暫時失敗並重試
             if (!content) {
               console.log(
-                "KIMISHARE PAGE NO CONTENT =",
-                page
+                "KIMISHARE PAGE NO CONTENT - RETRY =",
+                page,
+                retryCount
               );
+
+              if (retryCount < 2) {
+                await new Promise((resolve) =>
+                  setTimeout(resolve, 800)
+                );
+
+                return fetchKimiPage(
+                  page,
+                  probeOnly,
+                  retryCount + 1
+                );
+              }
+
               return null;
             }
 
@@ -353,47 +416,65 @@ export default function AdminPage() {
             console.warn(
               "KIMISHARE PAGE ERROR =",
               page,
+              "RETRY =",
+              retryCount,
               pageErr
             );
+
+            if (retryCount < 2) {
+              await new Promise((resolve) =>
+                setTimeout(resolve, 500)
+              );
+
+              return fetchKimiPage(
+                page,
+                probeOnly,
+                retryCount + 1
+              );
+            }
 
             return null;
           }
         };
 
-        // KimiShare：10 頁一批
-        // 第一批直接抓 1～10
+        // KimiShare：5 頁一批
+        // 第一批直接抓 1～5
         // 後續先探測下一頁，確認存在後才抓下一批
         let nextPage = 1;
         let firstBatch = true;
+
+        // 記錄所有實際失敗的頁碼
+        const missingKimiPages: number[] = [];
 
         while (true) {
           let batchResults: Awaited<
             ReturnType<typeof fetchKimiPage>
           >[] = [];
 
+          let requestedPages: number[] = [];
+
           if (firstBatch) {
-            const batchPages = Array.from(
-              { length: 10 },
+            requestedPages = Array.from(
+              { length: 5 },
               (_, index) => index + 1
             );
 
             console.log(
               "KIMISHARE BATCH START =",
-              batchPages[0],
+              requestedPages[0],
               "-",
-              batchPages[batchPages.length - 1]
+              requestedPages[requestedPages.length - 1]
             );
 
             batchResults = await Promise.all(
-              batchPages.map((page) =>
+              requestedPages.map((page) =>
                 fetchKimiPage(page)
               )
             );
 
             firstBatch = false;
           } else {
-            // ⭐ 不要一次盲抓下一整批
-            // 先確認下一頁真的存在
+            // 先確認下一頁存在
             console.log(
               "KIMISHARE PROBE PAGE =",
               nextPage
@@ -410,24 +491,29 @@ export default function AdminPage() {
               break;
             }
 
-            // 第 N 頁存在後，再並行抓 N+1 ～ N+9
-            const remainingPages = Array.from(
-              { length: 9 },
-              (_, index) => nextPage + index + 1
-            );
+            // 這一批實際請求的頁碼
+            requestedPages = [
+              nextPage,
+              ...Array.from(
+                { length: 4 },
+                (_, index) => nextPage + index + 1
+              ),
+            ];
 
             console.log(
               "KIMISHARE BATCH START =",
-              nextPage,
+              requestedPages[0],
               "-",
-              remainingPages[remainingPages.length - 1]
+              requestedPages[requestedPages.length - 1]
             );
 
             const remainingResults =
               await Promise.all(
-                remainingPages.map((page) =>
-                  fetchKimiPage(page, true)
-                )
+                requestedPages
+                  .slice(1)
+                  .map((page) =>
+                    fetchKimiPage(page, true)
+                  )
               );
 
             batchResults = [
@@ -458,6 +544,65 @@ export default function AdminPage() {
             break;
           }
 
+          // 找出這一批真正缺失的頁碼
+          // 注意：最後成功頁之後不存在的頁面，
+          // 代表文章已經結束，不算缺頁。
+          const successfulPageNumbers =
+            validResults.map(
+              (result) => result.page
+            );
+
+          const lastSuccessfulPage =
+            successfulPageNumbers.length > 0
+              ? Math.max(
+                  ...successfulPageNumbers
+                )
+              : 0;
+
+          const missingPages =
+            requestedPages.filter(
+              (page) =>
+                page <= lastSuccessfulPage &&
+                !successfulPageNumbers.includes(page)
+            );
+
+          if (missingPages.length > 0) {
+            console.log(
+              "KIMISHARE MISSING PAGES =",
+              missingPages
+            );
+
+            missingKimiPages.push(
+              ...missingPages.filter(
+                (page) =>
+                  !missingKimiPages.includes(page)
+              )
+            );
+          }
+
+          // 如果最後成功頁之後全部都是不存在的頁面，
+          // 代表文章已經到最後一頁，直接停止。
+          const hasPagesAfterLastSuccess =
+            requestedPages.some(
+              (page) =>
+                page > lastSuccessfulPage &&
+                successfulPageNumbers.includes(page)
+            );
+
+          if (
+            lastSuccessfulPage > 0 &&
+            !hasPagesAfterLastSuccess &&
+            requestedPages.some(
+              (page) =>
+                page > lastSuccessfulPage
+            )
+          ) {
+            console.log(
+              "KIMISHARE REACHED LAST PAGE =",
+              lastSuccessfulPage
+            );
+          }
+
           for (const result of validResults) {
             if (result.page === 1) {
               firstTitle = result.title
@@ -472,17 +617,8 @@ export default function AdminPage() {
 
             const content = result.content;
 
-            if (seenPageContents.has(content)) {
-              console.log(
-                "KIMISHARE DUPLICATE PAGE =",
-                result.page
-              );
-              continue;
-            }
-
-            seenPageContents.add(content);
-
-            // 不使用 services 回傳的文章封面
+            // KimiShare：每一個分頁都必須對應一個 Block
+            // Page 1 = Block 1、Page 2 = Block 2……
             const pageImage = "";
 
             kimiBlocks.push(
@@ -500,20 +636,40 @@ export default function AdminPage() {
             );
           }
 
-          // 如果這一批不是完整 10 頁
-          // 代表已經碰到最後一頁
-          const hasEmptyPage = batchResults.some(
-            (result) => result === null
-          );
+          // 如果這一批最後成功頁小於請求的最大頁碼，
+          // 且後面的頁面全部不存在，代表已經到文章結尾。
+          const maxRequestedPage =
+            Math.max(...requestedPages);
 
-          if (hasEmptyPage) {
+          if (
+            lastSuccessfulPage > 0 &&
+            lastSuccessfulPage < maxRequestedPage &&
+            !validResults.some(
+              (result) =>
+                result.page > lastSuccessfulPage
+            )
+          ) {
             console.log(
-              "KIMISHARE LAST BATCH DETECTED - STOP"
+              "KIMISHARE END OF ARTICLE =",
+              lastSuccessfulPage
             );
             break;
           }
 
-          nextPage += 10;
+          // 繼續下一批
+          nextPage =
+            maxRequestedPage + 1;
+        }
+
+        if (missingKimiPages.length > 0) {
+          console.log(
+            "KIMISHARE FINAL MISSING PAGES =",
+            missingKimiPages
+          );
+        } else {
+          console.log(
+            "KIMISHARE NO MISSING PAGES"
+          );
         }
 
         console.log(
@@ -532,6 +688,7 @@ export default function AdminPage() {
             title: firstTitle,
             image: firstImage,
             blocks: kimiBlocks,
+            missingPages: missingKimiPages,
             summary:
               kimiBlocks.length > 0
                 ? JSON.parse(kimiBlocks[0]).content.slice(0, 100)
@@ -595,8 +752,9 @@ export default function AdminPage() {
                 .replace(/\b\d+\/\d+\b/g, "")
                 .split("\n")
                 .map((line) => line.trim())
-                .filter(Boolean)
                 .join("\n")
+                // 保留原本段落之間的空行
+                // 最多保留一個完整空行
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
             };
@@ -702,7 +860,8 @@ export default function AdminPage() {
     console.log("BLOCKS =", data.blocks);
 
     if (!data.success) {
-      alert("採集失敗");
+      setToast("採集失敗");
+      setTimeout(() => setToast(""), 3000);
       setIsScraping(false);
       return;
     }
@@ -752,7 +911,24 @@ export default function AdminPage() {
       ]);
     }
 
-    alert("採集成功");
+    const scrapedPages =
+      data.blocks?.length || (data.content ? 1 : 0);
+
+    if (data.missingPages?.length) {
+      const missingText =
+        data.missingPages.join("、");
+
+      setToast(
+        `⚠️ 採集完成，共 ${scrapedPages} 頁，缺少第 ${missingText} 頁`
+      );
+    } else {
+      setToast(
+        `採集成功，共 ${scrapedPages} 頁`
+      );
+    }
+
+    setTimeout(() => setToast(""), 3000);
+
     setIsScraping(false);
   };
 
@@ -787,7 +963,15 @@ export default function AdminPage() {
   };
 
   return (
-    <main className="max-w-5xl mx-auto p-6">
+    <>
+      {toast && (
+        <div className="fixed top-5 right-5 z-[9999] bg-green-500 text-white px-5 py-3 rounded-xl shadow-lg font-medium flex items-center gap-2">
+          <span>✓</span>
+          <span>{toast}</span>
+        </div>
+      )}
+
+      <main className="max-w-5xl mx-auto p-6">
       <h1 className="text-3xl font-bold mb-6">文章發布後台</h1>
 
       <div className="bg-white rounded-2xl shadow p-8 space-y-5">
@@ -1261,6 +1445,7 @@ export default function AdminPage() {
           </div>
         </div>
       )}
-    </main>
+      </main>
+    </>
   );
 }
