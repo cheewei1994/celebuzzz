@@ -12,7 +12,7 @@ import AdsKeeperMobileBanner from "@/app/components/AdsKeeperMobileBanner";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import AdsKeeperContinueModalLabel from "@/app/components/AdsKeeperContinueModalLabel";
-import AdcashVideoSlider from "@/app/components/AdcashVideoSlider";
+import HilltopAdsVideoSlider from "@/app/components/HilltopAdsVideoSlider";
 
 export const dynamic = "force-dynamic";
 
@@ -194,7 +194,7 @@ export default async function ArticlePage({
 
       <div className="max-w-[900px] mx-auto px-4">
         <ArticleSlider blocks={article.blocks || []} />
-        <AdcashVideoSlider />
+        <HilltopAdsVideoSlider />
 
         <div className="px-0 md:px-4">
           <AdSlot position="article-bottom" />

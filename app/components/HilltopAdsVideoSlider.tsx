@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 
-export default function AdcashVideoSlider() {
+export default function HilltopAdsVideoSlider() {
   return (
     <Script
       id="hilltopads-video-slider-7697581"
