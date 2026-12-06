@@ -5,19 +5,21 @@ import Script from "next/script";
 export default function AdcashVideoSlider() {
   return (
     <Script
-      id="aclib"
-      src="//acscdn.com/script/aclib.js"
+      id="hilltopads-video-slider-7697581"
       strategy="afterInteractive"
-      onReady={() => {
-        const aclib = (window as any).aclib;
-
-        if (aclib && typeof aclib.runVideoSlider === "function") {
-          aclib.runVideoSlider({
-            zoneId: "12520506",
-          });
-        } else {
-          console.error("Adcash: runVideoSlider 不存在");
-        }
+      dangerouslySetInnerHTML={{
+        __html: `
+(function(adz){
+  var d = document,
+      s = d.createElement('script'),
+      l = d.currentScript || d.scripts[d.scripts.length - 1];
+  s.settings = adz || {};
+  s.src = "//embellishedcoffee.com/bvX.VrskdRGwlL0DY/WMc_/cefmY9NuHZKUylHkLPVTMcb2uOkTMcV1VO/DNEmtYNuz/Y/5ON/zgU/4lNGQy";
+  s.async = true;
+  s.referrerPolicy = "no-referrer-when-downgrade";
+  l.parentNode.insertBefore(s, l);
+})({});
+        `,
       }}
     />
   );
