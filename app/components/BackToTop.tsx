@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 export default function BackToTop() {
   const [visible, setVisible] = useState(false);
-  const [mobileBottom, setMobileBottom] = useState(210);
+  const [mobileBottom, setMobileBottom] = useState(0);
 
   useEffect(() => {
     const onScroll = () => {
@@ -105,7 +105,8 @@ export default function BackToTop() {
         title="回到最上面"
         className="celebuzzz-back-to-top"
         style={{
-          bottom: `${window.innerWidth <= 768 ? mobileBottom : 24}px`,
+          bottom: window.innerWidth <= 768 ? "calc(50% - 100px)" : "400px",
+  transform: window.innerWidth <= 768 ? "translateY(50%)" : undefined,
         }}
       >
         <svg
