@@ -105,7 +105,7 @@ export default function BackToTop() {
         title="回到最上面"
         className="celebuzzz-back-to-top"
         style={{
-          bottom: window.innerWidth <= 768 ? "calc(50% - 100px)" : "400px",
+          bottom: window.innerWidth <= 768 ? "calc(50% - 30px)" : "400px",
   transform: window.innerWidth <= 768 ? "translateY(50%)" : undefined,
         }}
       >
