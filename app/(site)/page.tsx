@@ -2,6 +2,7 @@ import { categories } from "@/lib/categories";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import Pagination from "@/app/components/Pagination";
+import AdcashVideoSlider from "@/app/components/AdcashVideoSlider";
 export const dynamic = "force-dynamic";
 export default async function HomePage({
   searchParams,
@@ -45,6 +46,7 @@ export default async function HomePage({
 
   return (
     <main className="bg-gray-50">
+      <AdcashVideoSlider />
       {/* Content */}
       <section className="max-w-7xl mx-auto px-4 pt-5 pb-10">
         <div className="flex items-center gap-3 mb-5">
