@@ -6,6 +6,7 @@ export default function EditForm(props: any) {
   const article = props.article;
   const [title, setTitle] = useState(article.title || "");
   const [summary, setSummary] = useState(article.summary || "");
+  const [copywriting, setCopywriting] = useState(article.copywriting || "");
   const [category, setCategory] = useState(article.category || "台灣");
   const [sourceUrl, setSourceUrl] = useState(article.source_url || "");
 
@@ -284,6 +285,7 @@ export default function EditForm(props: any) {
         id: article.id,
         title,
         summary,
+        copywriting,
         category,
         sourceUrl,
         cover,
@@ -315,6 +317,7 @@ export default function EditForm(props: any) {
         id: article.id,
         title,
         summary,
+        copywriting,
         category,
         sourceUrl,
         cover,
@@ -396,6 +399,19 @@ export default function EditForm(props: any) {
             onChange={(e) => setSummary(e.target.value)}
             className="w-full border rounded-lg p-3 resize-none"
             rows={3}
+          />
+        </div>
+
+        {/* 文案 */}
+        <div>
+          <label className="block mb-2 font-medium">文案</label>
+
+          <textarea
+            value={copywriting}
+            onChange={(e) => setCopywriting(e.target.value)}
+            className="w-full border rounded-lg p-3 resize-none"
+            rows={5}
+            placeholder="請輸入文案"
           />
         </div>
 

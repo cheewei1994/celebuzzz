@@ -8,6 +8,7 @@ export async function POST(req: Request) {
     id,
     title,
     summary,
+    copywriting,
     category,
     sourceUrl,
     cover,
@@ -31,16 +32,18 @@ export async function POST(req: Request) {
     const fields = [
       "title = $1",
       "summary = $2",
-      "category = $3",
-      "source_url = $4",
-      "cover = $5",
-      "long_image = $6",
-      "blocks = $7",
+      "copywriting = $3",
+      "category = $4",
+      "source_url = $5",
+      "cover = $6",
+      "long_image = $7",
+      "blocks = $8",
     ];
 
     const values: unknown[] = [
       title,
       summary,
+      copywriting,
       category,
       sourceUrl,
       cover,
@@ -49,7 +52,7 @@ export async function POST(req: Request) {
     ];
 
     if (status) {
-      fields.push("status = $8");
+      fields.push("status = $9");
       values.push(status);
     }
 

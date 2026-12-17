@@ -8,6 +8,7 @@ export async function POST(req: Request) {
     title,
     category,
     summary,
+    copywriting,
     sourceUrl,
     cover,
     longImage,
@@ -18,13 +19,14 @@ export async function POST(req: Request) {
   try {
     await db.query(
       `INSERT INTO public.articles
-        (title, category, summary, source_url, cover, long_image, blocks, status, views)
+        (title, category, summary, copywriting, source_url, cover, long_image, blocks, status, views)
        VALUES
-        ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         title,
         category,
         summary,
+        copywriting,
         sourceUrl,
         cover,
         longImage,

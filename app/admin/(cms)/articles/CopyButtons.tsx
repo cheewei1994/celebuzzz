@@ -78,16 +78,8 @@ await navigator.clipboard.write([
 };
 
   const copyArticle = async () => {
-    const content =
-      article.blocks
-        ?.map(
-          (block: any) =>
-            block.content || ""
-        )
-        .join("\n\n") || "";
-
     await navigator.clipboard.writeText(
-      content
+      article.copywriting || ""
     );
 
     toast.success("已複製文案");

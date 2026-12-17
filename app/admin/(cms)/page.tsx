@@ -16,6 +16,7 @@ export default function AdminPage() {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("台灣");
   const [summary, setSummary] = useState("");
+  const [copywriting, setCopywriting] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [isScraping, setIsScraping] = useState(false);
   const [toast, setToast] = useState("");
@@ -93,6 +94,7 @@ export default function AdminPage() {
         title,
         category,
         summary,
+        copywriting,
         sourceUrl,
         cover: coverPreview,
         longImage,
@@ -942,6 +944,7 @@ export default function AdminPage() {
         title,
         category,
         summary,
+        copywriting,
         sourceUrl,
         cover: coverPreview,
         longImage,
@@ -1020,6 +1023,19 @@ export default function AdminPage() {
             onChange={(e) => setSummary(e.target.value)}
             className="w-full border rounded-lg p-3 resize-none"
             rows={3}
+          />
+        </div>
+
+        {/* 文案 */}
+        <div>
+          <label className="block mb-2 font-medium">文案</label>
+
+          <textarea
+            value={copywriting}
+            onChange={(e) => setCopywriting(e.target.value)}
+            className="w-full border rounded-lg p-3 resize-none"
+            rows={5}
+            placeholder="請輸入文案"
           />
         </div>
 
