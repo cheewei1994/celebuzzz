@@ -23,9 +23,11 @@ export default function CopyButtons({
   };
 
   const copyLongImage = async () => {
-    await navigator.clipboard.writeText(
-      article.long_image || ""
-    );
+    const url = article.long_image
+      ? new URL(article.long_image, window.location.origin).href
+      : "";
+
+    await navigator.clipboard.writeText(url);
 
     toast.success("已複製長圖網址");
   };
